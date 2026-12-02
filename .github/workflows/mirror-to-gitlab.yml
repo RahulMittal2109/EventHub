@@ -1,0 +1,44 @@
+name: Mirror GitHub to GitLab
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify mirror credential
+        env:
+          GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+        run: |
+          if [ -z "$GITLAB_MIRROR_TOKEN" ]; then
+            echo "Add a GitLab write token as the GITLAB_MIRROR_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Mirror all GitHub refs to GitLab
+        env:
+          GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+        run: |
+          set -eu
+          git clone --mirror "https://github.com/${GITHUB_REPOSITORY}.git" mirror.git
+          cat > "$RUNNER_TEMP/git-askpass.sh" <<'ASKPASS'
+          #!/bin/sh
+          case "$1" in
+            *Username*) echo "oauth2" ;;
+            *Password*) printf '%s' "$GITLAB_MIRROR_TOKEN" ;;
+          esac
+          ASKPASS
+          chmod 700 "$RUNNER_TEMP/git-askpass.sh"
+          GIT_ASKPASS="$RUNNER_TEMP/git-askpass.sh" \
+            GIT_TERMINAL_PROMPT=0 \
+            git -C mirror.git push --mirror \
+              "https://gitlab.com/self-learning-group2221149/eventhub.git"

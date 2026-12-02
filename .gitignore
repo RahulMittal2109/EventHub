@@ -1,0 +1,8 @@
+target/
+test-output/
+logs/
+.idea/
+*.iml
+.vscode/
+src/test/resources/config.local.properties
+.jenkins-job-config.xml
